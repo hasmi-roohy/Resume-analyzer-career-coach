@@ -1,206 +1,90 @@
-# ApplyWise
+ApplyWise – AI Resume Analyzer and Job Matcher
+ApplyWise is an AI-powered career assistance platform that helps job seekers analyze their resumes, identify skill gaps, discover relevant job opportunities, and receive personalized career guidance.
 
-ApplyWise is a resume analysis and job discovery app built with React, FastAPI, PostgreSQL, pgvector, and Groq.
+Built using React, FastAPI, PostgreSQL, pgvector, and GPT-OSS-120B via the Groq API, ApplyWise combines large language models with semantic search to deliver personalized recommendations.
+Features
+- ATS Readiness Analysis: Evaluates resume readiness, identifies skill gaps against a job description, and provides section-level feedback.
+- AI Resume Coach: Provides personalized resume and career guidance grounded in the user's resume and optional job description using GPT-OSS-120B.
+- Semantic Job Matching: Retrieves relevant jobs using MiniLM embeddings, cosine similarity, and pgvector with HNSW indexing.
+- Resume Match: Analyzes a resume with an optional job description.
+- Perfect Fit: Recommends relevant job opportunities based on the user's resume.
+- Job Aggregation: Collects jobs from four APIs, deduplicates listings, and refreshes the job cache on a schedule.
+- Analysis History: Allows users to revisit previous resume analyses.
+- Secure Authentication: Uses JWT-based authentication and bcrypt password hashing.
+- Testing: Includes mocked unit tests for core application logic.
+Technology Stack
+Layer	Technologies
+Frontend	React, Vite, React Router
+Backend	Python, FastAPI, SQLAlchemy
+Database	PostgreSQL
+Vector Search	pgvector, HNSW, cosine similarity
+Embeddings	MiniLM
+Generative AI	Groq API, GPT-OSS-120B
+Authentication	JWT, bcrypt
 
-It has two main workflows:
 
-- **Resume Match**: upload a resume, optionally paste a job description, get ATS/JD analysis, and chat with an AI career coach.
-- **Perfect Fit**: upload only a resume and get job recommendations from cached live job data using local embeddings and pgvector retrieval.
-
-## Features
-
-- PDF, DOCX, and TXT resume upload
-- ATS scoring and section-level feedback
-- Job description skill matching
-- AI chat with resume and JD context
-- Resume Match history
-- Perfect Fit resume-only job recommendations
-- Cached live jobs from free APIs
-- PostgreSQL + pgvector similarity search
-- Scheduled job cache refresh
-- JWT authentication
-
-## Tech Stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 18, Vite, React Router |
-| Backend | FastAPI, SQLAlchemy |
-| Database | PostgreSQL 18 |
-| Vector Search | pgvector |
-| AI Chat | Groq |
-| Resume Parsing | pdfminer.six, python-docx, custom skill extraction |
-| Job Sources | Arbeitnow, Remotive, Remote OK, optional Adzuna |
-
-## Project Structure
-
-```text
-resume/
-  backend/
-    main.py                    FastAPI app entry
-    database.py                SQLAlchemy models and pgvector setup
-    routers/
-      auth.py                  Signup, login, current user
-      resume.py                Resume Match upload/history
-      chat.py                  AI career coach
-      perfect_fit.py           Perfect Fit upload endpoint
-    core/
-      resume_parser.py         Text extraction, skills, ATS/JD analysis
-      ai_chat.py               Groq chat logic
-      perfect_fit.py           Job fetch, cache, embeddings, ranking
-      job_refresh.py           Scheduled job cache refresh
-      security.py              JWT and password hashing
-    tests/
-      test_perfect_fit.py      Perfect Fit unit tests
-  frontend/
-    src/
-      App.jsx                  Routes
-      styles.css               Shared UI styles
-      context/AuthContext.jsx  Auth state
-      api/client.js            API client
-      pages/
-        Login.jsx
-        Signup.jsx
-        Dashboard.jsx
-      components/
-        UploadPanel.jsx
-        AnalysisPanel.jsx
-        ChatPanel.jsx
-        PerfectFitPanel.jsx
+System Architecture
+```mermaid
+flowchart TD
+    A[React Frontend] --> B[FastAPI Backend]
+    B --> C[Authentication and Resume Analysis]
+    B --> D[AI Resume Coach]
+    D --> E[Groq API - GPT-OSS-120B]
+    B --> F[Semantic Job Matching]
+    F --> G[MiniLM Embeddings]
+    G --> H[PostgreSQL and pgvector]
+    C --> H
+    I[Four Job APIs] --> J[Deduplication and Scheduled Cache Refresh]
+    J --> H
 ```
+How It Works
+1. The user registers or signs in and uploads a resume.
+2. ApplyWise analyzes the resume and provides ATS-readiness feedback and skill-gap insights when a job description is supplied.
+3. The resume coach uses resume context and an optional job description to generate personalized guidance through Groq.
+4. MiniLM converts relevant text into vector embeddings.
+5. pgvector retrieves semantically similar job listings using cosine similarity and HNSW indexing.
+6. The application displays recommendations and allows users to revisit previous analyses.
+Getting Started
+Prerequisites
+- Python 3.11
+- Node.js and npm
+- PostgreSQL with pgvector installed
+- Groq API key
+- Credentials for the configured job APIs
+Backend Setup (Windows PowerShell)
+From the project root:
+cd backend
+python -m venv .venv311
+.\.venv311\Scripts\Activate.ps1
+pip install -r requirements.txt
+Configure the backend environment variables using the project's existing configuration. Supply the database connection details, JWT secret, Groq API key, and job API credentials. Never commit secrets to GitHub.
 
-## Environment
-
-Create `backend/.env`:
-
-```env
-SECRET_KEY=change-this-to-a-long-random-string
-GROQ_API_KEY=your_groq_key
-DATABASE_URL=postgresql://resume:resume123@localhost:5432/resume
-ALLOWED_ORIGINS=http://localhost:5173
-```
-
-Optional Adzuna keys:
-
-```env
-ADZUNA_APP_ID=your_app_id
-ADZUNA_APP_KEY=your_app_key
-```
-
-Optional Perfect Fit settings:
-
-```env
-PERFECT_FIT_REFRESH_HOURS=6
-PERFECT_FIT_DISABLE_SCHEDULER=false
-PERFECT_FIT_ALLOW_MODEL_DOWNLOAD=false
-```
-
-## PostgreSQL Requirements
-
-PostgreSQL must have pgvector enabled in the `resume` database:
-
-```sql
+Enable the vector extension in the application database:
 CREATE EXTENSION IF NOT EXISTS vector;
-```
-
-Verify:
-
-```sql
-SELECT extname, extversion
-FROM pg_extension
-WHERE extname = 'vector';
-```
-
-Expected:
-
-```text
-vector | 0.8.4
-```
-
-## Run Locally
-
-Start backend:
-
-```cmd
-cd C:\Users\honey\Desktop\resume\backend
-.\venv\Scripts\activate
-python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Start frontend in another terminal:
-
-```cmd
-cd C:\Users\honey\Desktop\resume\frontend
+Initialize the database using the project's existing schema setup or migrations, then start the backend:
+uvicorn main:app --reload
+API documentation: http://127.0.0.1:8000/docs
+Frontend Setup
+In a separate terminal, from the project root:
+cd frontend
+npm install
 npm run dev
-```
+Open the local URL displayed by Vite.
+AI Model Configuration
+The resume coach uses GPT-OSS-120B through the Groq API. The model is configured in backend/core/ai_chat.py:
+MODEL = "openai/gpt-oss-120b"
+The previous Llama 3.3 model was replaced after the API returned a model_not_found error. Model availability depends on Groq account access. See the Groq supported models documentation.
 
-Open:
+The generative model is separate from the MiniLM embedding model used for semantic job retrieval.
+Key Technical Concepts
+- Large language model integration and context-grounded generation
+- Semantic search and vector embeddings
+- HNSW approximate nearest-neighbor indexing
+- REST API development
+- JWT authentication and password hashing
+- Job aggregation, deduplication, and scheduled caching
+- Mock-based unit testing
+Author
+Hasmi Roohy
 
-```text
-http://localhost:5173
-```
-
-Backend docs:
-
-```text
-http://localhost:8000/docs
-```
-
-## Perfect Fit RAG Flow
-
-```text
-Resume upload
-  -> extract resume text and skills
-  -> infer likely role
-  -> refresh cached jobs from free APIs
-  -> store jobs in PostgreSQL
-  -> store job embeddings in pgvector
-  -> compare resume embedding with job embeddings
-  -> rank jobs by vector similarity and skill overlap
-  -> show recommendations in the UI
-```
-
-Perfect Fit uses cached job data because job postings change often. The job cache has expiry fields and a scheduled refresh. Resume Match history is stored because resume/JD analysis is stable; Perfect Fit results should be treated as current recommendations, not permanent job truth.
-
-## Useful Checks
-
-Run backend tests:
-
-```cmd
-cd C:\Users\honey\Desktop\resume\backend
-.\venv\Scripts\activate
-python -m unittest discover -s tests -v
-```
-
-Check pgvector job embeddings:
-
-```sql
-SELECT
-  COUNT(*) AS total_jobs,
-  COUNT(embedding) AS jobs_with_embeddings,
-  COUNT(dedupe_key) AS jobs_with_dedupe_key
-FROM job_postings;
-```
-
-Check API health:
-
-```text
-http://localhost:8000/health
-```
-
-## API Overview
-
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| POST | `/auth/signup` | No | Create account |
-| POST | `/auth/login` | No | Login |
-| GET | `/auth/me` | Yes | Current user |
-| POST | `/resume/upload` | Yes | Resume Match upload |
-| GET | `/resume/sessions` | Yes | Resume Match history |
-| GET | `/resume/session/{id}` | Yes | Load Resume Match session |
-| DELETE | `/resume/session/{id}` | Yes | Delete Resume Match session |
-| POST | `/chat/message` | Yes | Send AI chat message |
-| POST | `/perfect-fit/upload` | Yes | Resume-only job recommendations |
-| GET | `/health` | No | Health check |
-| GET | `/debug` | No | Development config check |
-
+LinkedIn

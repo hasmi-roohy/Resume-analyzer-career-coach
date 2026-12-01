@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 # Absolute path — works no matter where uvicorn is launched from
 load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
 
-MODEL = "llama-3.3-70b-versatile"
+MODEL = "openai/gpt-oss-120b"
 
 SYSTEM_TEMPLATE = """You are an expert career coach and resume consultant with 15 years of experience in tech hiring.
 
