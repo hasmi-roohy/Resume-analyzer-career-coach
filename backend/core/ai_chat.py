@@ -2,11 +2,13 @@ import os
 from pathlib import Path
 from typing import List, Dict
 from dotenv import load_dotenv
+from loguru import logger
 
 # Absolute path — works no matter where uvicorn is launched from
 load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
 
-MODEL = "openai/gpt-oss-120b"
+PRIMARY_MODEL = "openai/gpt-oss-120b"
+FALLBACK_MODEL = "openai/gpt-oss-20b"
 
 SYSTEM_TEMPLATE = """You are an expert career coach and resume consultant with 15 years of experience in tech hiring.
 
@@ -51,7 +53,8 @@ def _get_groq():
         return None, "Groq library missing. Run: pip install groq"
 
     except Exception as e:
-        return None, f"Groq initialization failed: {str(e)}"
+        logger.error("Groq initialization failed: {}", type(e).__name__)
+        return None, "Groq client initialization failed. Check server configuration."
 
 def build_system_prompt(resume_text: str, jd_text: str, analysis: dict) -> str:
     p = analysis.get("personal", {})
@@ -87,15 +90,27 @@ def chat(
     messages.append({"role": "user", "content": user_message})
 
     try:
-        resp = groq.chat.completions.create(
-            model=MODEL,
-            messages=messages,
-            max_tokens=800,
-            temperature=0.7,
-        )
-        return resp.choices[0].message.content.strip()
-    except Exception as e:
-        return f"AI error: {str(e)}"
+        for model in (PRIMARY_MODEL, FALLBACK_MODEL):
+            try:
+                resp = groq.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    max_completion_tokens=2048,
+                    temperature=0.7,
+                    timeout=30.0,
+                )
+                answer = (resp.choices[0].message.content or "").strip()
+                if answer:
+                    return answer
+                logger.warning("Groq returned empty content for {}", model)
+            except Exception as exc:
+                status = getattr(exc, "status_code", None)
+                logger.warning("Groq request failed: model={} type={} status={}", model, type(exc).__name__, status)
+                if status in (401, 403):
+                    return "AI unavailable: Groq authentication or permissions failed."
+        return "AI unavailable: both models failed to respond. Please try again later."
+    finally:
+        groq.close()
 
 
 def quick_suggestions(resume_text: str, jd_text: str, analysis: dict) -> str:
