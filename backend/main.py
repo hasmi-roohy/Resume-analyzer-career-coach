@@ -78,9 +78,7 @@ def debug():
     env    = Path(__file__).parent / ".env"
     return {
         "env_file_exists":  env.exists(),
-        "env_file_path":    str(env),
         "groq_key_set":     bool(key and key != "gsk_your_groq_key_here"),
-        "groq_key_preview": (key[:8] + "...") if len(key) > 8 else "EMPTY",
         "database_type":    "PostgreSQL" if "postgres" in db_url else "SQLite",
         "allowed_origins":  os.getenv("ALLOWED_ORIGINS", "http://localhost:5173"),
     }
